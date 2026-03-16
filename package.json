@@ -1,0 +1,157 @@
+# package.json
+
+```json
+{
+  "name": "xaibros-support-system-lite",
+  "version": "1.0.0",
+  "description": "Xaibros Support System Lite v1",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "cors": "^2.8.5",
+    "express-rate-limit": "^7.4.1",
+    "nanoid": "^5.0.7"
+  }
+}
+```
+
+# .env.example
+
+```env
+PORT=3000
+XAIBROS_NAME=xaibros
+XAIBROS_VOICE=neural_assistant
+XAIBROS_RESPONSE_STYLE=professional
+RATE_LIMIT_WINDOW_MS=60000
+RATE_LIMIT_MAX=60
+```
+
+# server.js
+
+```js
+require("dotenv").config()
+
+const express = require("express")
+const helmet = require("helmet")
+const cors = require("cors")
+const rateLimit = require("express-rate-limit")
+
+const XaibroOSKernel = require("./14_xaibro_os/xaibroOSKernel")
+const EventLogger = require("./eventBus/eventLogger")
+const ConversationContextEngine = require("./02_conversation/conversationContextEngine")
+const SafetyEngine = require("./12_security/safetyEngine")
+const PersonaProfile = require("./10_personality/personaProfile")
+const ToneAdapter = require("./10_personality/toneAdapter")
+const ResponseHumanizer = require("./10_personality/responseHumanizer")
+const VoicePersonalityEngine = require("./10_personality/voicePersonalityEngine")
+
+const app = express()
+
+const limiter = rateLimit({
+  windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 60000),
+  max: Number(process.env.RATE_LIMIT_MAX || 60),
+  standardHeaders: true,
+  legacyHeaders: false
+})
+
+app.use(helmet())
+app.use(cors())
+app.use(express.json({ limit: "1mb" }))
+app.use(limiter)
+
+EventLogger.start()
+XaibroOSKernel.boot()
+
+app.get("/health", (req, res) => {
+  res.json({
+    ok: true,
+    system: "xaibros-support-system-lite",
+    status: XaibroOSKernel.getStatus(),
+    timestamp: Date.now()
+  })
+})
+
+app.get("/status", (req, res) => {
+  res.json({
+    ok: true,
+    profile: PersonaProfile.getProfile(),
+    voice: VoicePersonalityEngine.getVoiceConfig(),
+    kernel: XaibroOSKernel.getStatus()
+  })
+})
+
+app.post("/chat", async (req, res) => {
+  try {
+    const safety = SafetyEngine.validateChatRequest(req.body)
+
+    if (!safety.ok) {
+      return res.status(400).json({
+        ok: false,
+        error: safety.error
+      })
+    }
+
+    const { sessionId, message, emotion = "neutral", metadata = {} } = req.body
+
+    const context = ConversationContextEngine.addMessage(sessionId, {
+      role: "user",
+      content: message,
+      metadata
+    })
+
+    const baseResponse = ConversationContextEngine.buildLiteResponse({
+      profile: PersonaProfile.getProfile(),
+      message,
+      context
+    })
+
+    const humanized = ResponseHumanizer.humanize({
+      reasoning: {
+        description: baseResponse
+      }
+    })
+
+    const adapted = ToneAdapter.adapt(humanized, emotion)
+
+    ConversationContextEngine.addMessage(sessionId, {
+      role: "assistant",
+      content: adapted,
+      metadata: {
+        emotion,
+        voice: VoicePersonalityEngine.getVoiceConfig()
+      }
+    })
+
+    EventLogger.log("chat.response.generated", {
+      sessionId,
+      emotion
+    })
+
+    res.json({
+      ok: true,
+      sessionId,
+      response: adapted,
+      voice: VoicePersonalityEngine.getVoiceConfig(),
+      contextSize: ConversationContextEngine.getContext(sessionId).messages.length
+    })
+  } catch (error) {
+    EventLogger.log("chat.response.error", {
+      error: error.message
+    })
+
+    res.status(500).json({
+      ok: false,
+      error: "internal_error"
+    })
+  }
+})
+
+app.post("/voice/transcribe", (r
+```
