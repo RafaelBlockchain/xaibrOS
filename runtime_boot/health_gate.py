@@ -13,9 +13,6 @@ class HealthGate:
         self._checks[name] = initial_status
 
     def set_status(self, name: str, status: bool) -> None:
-        if name not in self._checks:
-            self._checks[name] = status
-            return
         self._checks[name] = status
 
     def is_healthy(self) -> bool:
