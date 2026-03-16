@@ -1,16 +1,20 @@
-# xaibrOS/runtime_boot/__init__.py
+# xaibrOS/runtime_boot/boot_config.py
 
-from xaibrOS.runtime_boot.bootstrap import bootstrap_kernel
-from xaibrOS.runtime_boot.boot_config import BootConfig, BootModuleConfig
-from xaibrOS.runtime_boot.dependency_registry import DependencyRegistry
-from xaibrOS.runtime_boot.module_graph import ModuleGraph
-from xaibrOS.runtime_boot.startup_orchestrator import StartupOrchestrator
+from __future__ import annotations
 
-__all__ = [
-    "bootstrap_kernel",
-    "BootConfig",
-    "BootModuleConfig",
-    "DependencyRegistry",
-    "ModuleGraph",
-    "StartupOrchestrator",
-]
+from pydantic import BaseModel, Field
+
+
+class BootModuleConfig(BaseModel):
+    name: str
+    enabled: bool = True
+    order: int = 100
+    required: bool = True
+    dependencies: list[str] = Field(default_factory=list)
+    metadata: dict[str, str] = Field(default_factory=dict)
+
+
+class BootConfig(BaseModel):
+    modules: list[BootModuleConfig] = Field(default_factory=list)
+    parallel_boot: bool = False
+    fail_fast: bool = True
