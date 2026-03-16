@@ -12,7 +12,6 @@ EventHandler = Callable[[Any], Awaitable[None]]
 
 class SystemBus:
     def __init__(self, buffer_size: int = 10000) -> None:
-        self._buffer_size = buffer_size
         self._channels: dict[str, list[EventHandler]] = defaultdict(list)
         self._queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue(maxsize=buffer_size)
         self._running = False
