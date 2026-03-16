@@ -51,3 +51,11 @@ class SafetyLevel(str, Enum):
     GUARDED = "guarded"
     RESTRICTED = "restricted"
     BLOCKED = "blocked"
+
+
+class ModuleState(str, Enum):
+    REGISTERED = "registered"
+    INITIALIZED = "initialized"
+    STARTED = "started"
+    STOPPED = "stopped"
+    FAILED = "failed"
