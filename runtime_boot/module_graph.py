@@ -16,6 +16,10 @@ class ModuleGraph:
         self._graph[module_name].add(dependency_name)
         self._graph.setdefault(dependency_name, set())
 
+    def add_dependencies(self, module_name: str, dependencies: list[str]) -> None:
+        for dependency in dependencies:
+            self.add_dependency(module_name, dependency)
+
     def dependencies_of(self, module_name: str) -> set[str]:
         return set(self._graph.get(module_name, set()))
 
