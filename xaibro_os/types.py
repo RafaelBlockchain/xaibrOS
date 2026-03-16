@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 from uuid import uuid4
 
@@ -11,6 +12,7 @@ from xaibrOS.xaibro_os.contracts import (
     ChannelType,
     ExecutionStatus,
     IntentPriority,
+    ModuleState,
     OperatorKind,
     ResponseMode,
     SafetyLevel,
@@ -22,7 +24,7 @@ class BaseEnvelope(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid4()))
     correlation_id: str | None = None
     causation_id: str | None = None
-    created_at: float | None = None
+    created_at: float = Field(default_factory=time.time)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -111,3 +113,10 @@ class SynthesizedVoice(BaseEnvelope):
     audio_bytes: bytes
     sample_rate: int
     format: str = "wav"
+
+
+class ModuleRecord(BaseModel):
+    name: str
+    state: ModuleState = ModuleState.REGISTERED
+    dependencies: list[str] = Field(default_factory=list)
+    metadata: dict[str, Any] = Field(default_factory=dict)
