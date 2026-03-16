@@ -15,5 +15,8 @@ class DependencyRegistry:
     def get_dependencies(self, module_name: str) -> set[str]:
         return set(self._dependencies.get(module_name, set()))
 
+    def modules(self) -> list[str]:
+        return sorted(self._dependencies.keys())
+
     def snapshot(self) -> dict[str, list[str]]:
         return {module: sorted(deps) for module, deps in self._dependencies.items()}
