@@ -38,18 +38,6 @@ class StateStore:
         async with self._lock:
             self._state.pop(key, None)
 
-    async def has(self, key: str) -> bool:
-        async with self._lock:
-            return key in self._state
-
-    async def keys(self) -> list[str]:
-        async with self._lock:
-            return list(self._state.keys())
-
     async def snapshot(self) -> dict[str, Any]:
         async with self._lock:
             return deepcopy(self._state)
-
-    async def clear(self) -> None:
-        async with self._lock:
-            self._state.clear()
