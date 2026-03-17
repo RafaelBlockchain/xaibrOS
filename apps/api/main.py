@@ -1,8 +1,12 @@
-# xaibros/
+# xaibros/apps/api/main.py
 from fastapi import FastAPI
-from core.runtime.bootstrap import bootstrap
+from pydantic import BaseModel
+from core.runtime.bootstrap import bootstrap, get_engine
 
 app = FastAPI()
+
+class Input(BaseModel):
+    text: str
 
 @app.on_event("startup")
 async def startup():
@@ -12,15 +16,24 @@ async def startup():
 async def health():
     return {"status": "ok"}
 
+@app.post("/run")
+async def run(input: Input):
+    engine = get_engine()
+    result = await engine.pipeline.run({"text": input.text})
+    return result
+
 # xaibros/core/runtime/bootstrap.py
 from core.runtime.engine import RuntimeEngine
 
-engine = None
+_engine = None
 
 def bootstrap():
-    global engine
-    engine = RuntimeEngine()
-    engine.start()
+    global _engine
+    _engine = RuntimeEngine()
+    _engine.start()
+
+def get_engine():
+    return _engine
 
 # xaibros/core/runtime/engine.py
 from core.orchestration.pipeline import Pipeline
@@ -47,17 +60,45 @@ class Pipeline:
 # xaibros/cognition/intent_engine/detector.py
 
 def detect_intent(input_data):
-    return {"intent": "unknown", "confidence": 0.5}
+    text = input_data.get("text", "")
+    if "sum" in text or "+" in text:
+        return {"intent": "math.add", "a": 1, "b": 2}
+    return {"intent": "unknown"}
 
 # xaibros/action/planner/planner.py
 
 def create_plan(intent):
+    if intent.get("intent") == "math.add":
+        return {"steps": [{"op": "math.add", "a": intent.get("a"), "b": intent.get("b")}]}
     return {"steps": []}
 
 # xaibros/action/execution/executor.py
+from action.operators.registry import get
 
 def execute_plan(plan):
-    return {"status": "done"}
+    results = []
+    for step in plan.get("steps", []):
+        op = get(step.get("op"))
+        if op:
+            results.append(op(step))
+    return {"results": results}
+
+# xaibros/action/operators/registry.py
+OPERATORS = {}
+
+def register(name, fn):
+    OPERATORS[name] = fn
+
+def get(name):
+    return OPERATORS.get(name)
+
+# xaibros/action/operators/math.py
+from action.operators.registry import register
+
+def add_op(step):
+    return step.get("a", 0) + step.get("b", 0)
+
+register("math.add", add_op)
 
 # xaibros/cognition/memory/short_term.py
 class ShortTermMemory:
@@ -85,20 +126,6 @@ class TTSService:
     def synthesize(self, text):
         return b""
 
-# xaibros/action/operators/registry.py
-OPERATORS = {}
-
-def register(name, fn):
-    OPERATORS[name] = fn
-
-def get(name):
-    return OPERATORS.get(name)
-
-# xaibros/action/operators/math.py
-
-def add(a, b):
-    return a + b
-
 # xaibros/security/policies/engine.py
 class PolicyEngine:
     def validate(self, action):
@@ -123,3 +150,6 @@ class EventBus:
 
 # xaibros/shared/utils/time.py
 import datetime
+
+def now():
+    return datetime.datetime.utcnow()
