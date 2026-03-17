@@ -5,5 +5,9 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "pydantic",
-    "websockets"
+    "websockets",
+    "webrtcvad",
+    "numpy",
+    "soundfile",
+    "faster-whisper"
 ]
