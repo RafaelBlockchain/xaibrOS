@@ -1,20 +1,14 @@
 from faster_whisper import WhisperModel
-import tempfile
-import soundfile as sf
 
 class ASRService:
     def __init__(self):
         self.model = WhisperModel("base")
 
-    def transcribe(self, audio_bytes):
-        with tempfile.NamedTemporaryFile(suffix=".wav") as f:
-            f.write(audio_bytes)
-            f.flush()
+    def partial_transcribe(self, audio_bytes):
+        segments, _ = self.model.transcribe(audio_bytes, beam_size=1)
 
-            segments, _ = self.model.transcribe(f.name)
-            text = ""
+        text = ""
+        for s in segments:
+            text += s.text
 
-            for seg in segments:
-                text += seg.text
-
-            return text.strip()
+        return text.strip()
